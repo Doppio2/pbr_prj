@@ -1,0 +1,17 @@
+Какие слои в целом мне нужны:
+1. Строки
+2. Арены.
+3. Динамические массивы.
+4. Hash maps.
+
+
+// Два типа строк.
+
+// Immutable string \\ string_view type
+
+// Mutable dynamic StringBuilder
+
+
+TODO: 
+
+поменять форматирование.
