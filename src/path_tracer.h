@@ -60,3 +60,30 @@ struct World
     u32 sphere_count;
     Sphere *spheres;
 };
+
+struct Work_Order
+{
+    World *world;
+    Image_U32 image;
+    u32 x_min;
+    u32 y_min;
+    u32 one_past_x_max;
+    u32 one_past_y_max; 
+};
+
+struct Work_Queue
+{
+    u32 rays_per_pixel;
+    u32 max_bounce_count;
+
+    u32 work_order_count;
+    Work_Order *work_orders;
+
+    volatile u64 next_work_order_index;
+    volatile u64 bounces_computed;
+    volatile u64 tile_retired_count;
+};
+
+procedure u64 locked_add_and_return_previous_value(u64 volatile *value, u64 addend);
+procedure void create_work_thread(void *parameter);
+procedure u32 get_cpu_core_count(void);
