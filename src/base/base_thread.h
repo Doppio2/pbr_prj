@@ -14,6 +14,6 @@ THREAD_LOCAL Thread_Context *thread_context_local = 0;
 // NOTE(denis) for now we don't have list conflitcs and stuff.
 procedure void thread_context_init(Thread_Context *thread_context);
 procedure void thread_context_select(Thread_Context *thread_context);
-procedure Arena *thread_context_get_scratch(Arena **conflicts, u64 count);
+procedure Arena *thread_context_get_scratch(Arena **conflicts, U64 count);
 
 #endif

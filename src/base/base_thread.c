@@ -20,21 +20,21 @@ procedure Thread_Context
 // NOTE(denis) now we have only one thread and two arenas in it.
 // But it just a basis.
     procedure Arena 
-*thread_context_get_scratch(Arena **conflicts, u64 count)
+*thread_context_get_scratch(Arena **conflicts, U64 count)
 {
     Arena *result = 0;
 
     Thread_Context *thread_context = thread_context_get_current_context();
     Arena **arena_ptr = thread_context->scratch_arenas;
 
-    for(u64 i = 0; 
+    for(U64 i = 0; 
         i < ArrayCount(thread_context->scratch_arenas); 
         i++, arena_ptr += 1)
     {
         Arena **conflict_ptr = conflicts;
-        b32 has_conflict = 0;
+        B32 has_conflict = 0;
 
-        for(u64 j = 0; 
+        for(U64 j = 0; 
             j < count; 
             j++, conflict_ptr += 1)
         {

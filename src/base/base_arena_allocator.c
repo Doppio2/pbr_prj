@@ -16,7 +16,7 @@
 
 // While it's simple linear allocator we just need a MemorySize.
 procedure Arena 
-*arena_alloc(u64 memory_size)
+*arena_alloc(U64 memory_size)
 {
     // I need a some cross-platfrom function for this.
     // Maybe MEM_RESERVE|MEM_COMMIT should be separated.
@@ -66,15 +66,15 @@ arena_free(Arena *arena)
 }
 
 procedure void 
-*arena_push(Arena *arena, u64 size, u64 align)
+*arena_push(Arena *arena, U64 size, U64 align)
 {
-    u64 pos_old_aligned = AlignPow2(arena->pos, align);
-    u64 pos_new = pos_old_aligned + size;
+    U64 pos_old_aligned = AlignPow2(arena->pos, align);
+    U64 pos_new = pos_old_aligned + size;
 
     void *result = 0;
     if(arena->memory_size >= pos_new)
     {
-        result = (u8 *)arena + pos_old_aligned;
+        result = (U8 *)arena + pos_old_aligned;
         arena->pos = pos_new;
     }
     else
@@ -87,19 +87,19 @@ procedure void
 }
 
 procedure void 
-arena_pop_to(Arena *arena, u64 pos)
+arena_pop_to(Arena *arena, U64 pos)
 {
     pos = Max(sizeof(Arena), pos);
-    u64 new_pos = pos - arena->base_pos;    // TODO(denis): i do not need this line.
+    U64 new_pos = pos - arena->base_pos;    // TODO(denis): i do not need this line.
     Assert(new_pos <= arena->pos);
     arena->pos = new_pos;
 }
 
 procedure void
-arena_pop(Arena *arena, u64 memory_size)
+arena_pop(Arena *arena, U64 memory_size)
 {
-    u64 pos_old = arena_get_pos(arena);
-    u64 pos_new = pos_old;
+    U64 pos_old = arena_get_pos(arena);
+    U64 pos_new = pos_old;
     if(memory_size < pos_old)
     {
         pos_new = pos_old - memory_size;
@@ -112,10 +112,10 @@ arena_pop(Arena *arena, u64 memory_size)
     }
 }
 
-procedure u64
+procedure U64
 arena_get_pos(Arena *arena)
 {
-    u64 result = arena->base_pos + arena->pos;
+    U64 result = arena->base_pos + arena->pos;
 
     return result;
 }
@@ -129,7 +129,7 @@ arena_clear(Arena *arena)
 procedure Temp_Arena
 temp_arena_start(Arena *arena)
 {
-    u64 pos = arena_get_pos(arena);
+    U64 pos = arena_get_pos(arena);
     Temp_Arena temp = {arena, pos};
     return temp;
 }

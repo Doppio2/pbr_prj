@@ -2,8 +2,8 @@ procedure void hash_map_set_(Arena *arena,
                              Hash_Map *hash_map,
                              void *key, void *value)
 {
-    u32 hash_value = (u32)hash_calc(key, hash_map->key_size);
-    u32 hash_slot = hash_value & (ArrayCount(hash_map->hash_nodes) - 1);
+    U32 hash_value = (U32)hash_calc(key, hash_map->key_size);
+    U32 hash_slot = hash_value & (ArrayCount(hash_map->hash_nodes) - 1);
     Assert(hash_slot < ArrayCount(hash_map->hash_nodes));
 
     Hash_Node *node = hash_slot + hash_map->hash_nodes;
@@ -16,8 +16,8 @@ procedure void hash_map_set_(Arena *arena,
             // NOTE(denis): i don't know sholud we copy key and value or no
             // Foreawhile we will copy it.
             // NOTE(denis): we not create a data for key and value on arena.
-            node->key = (void*)push_array(arena, u8, hash_map->key_size);
-            node->value = (void*)push_array(arena, u8, hash_map->value_size);
+            node->key = (void*)push_array(arena, U8, hash_map->key_size);
+            node->value = (void*)push_array(arena, U8, hash_map->value_size);
             memory_copy(node->key, key, hash_map->key_size);
             memory_copy(node->value, value, hash_map->value_size);
 
@@ -36,8 +36,8 @@ procedure void hash_map_set_(Arena *arena,
         if(arena && !node->next_in_hash_map)
         {
             Hash_Node *new_node = push_struct(arena, Hash_Node);
-            new_node->key = (void*)push_array(arena, u8, hash_map->key_size);
-            new_node->value = (void*)push_array(arena, u8, hash_map->value_size);
+            new_node->key = (void*)push_array(arena, U8, hash_map->key_size);
+            new_node->value = (void*)push_array(arena, U8, hash_map->value_size);
             memory_copy(new_node->key, key, hash_map->key_size);
             memory_copy(new_node->value, value, hash_map->value_size);
             // TODO(denis): i am not sure, that i need to save hash value here.
@@ -53,12 +53,12 @@ procedure void hash_map_set_(Arena *arena,
 }
 
 // NOTE(denis): Should i let like create if does'not exist???.
-procedure Get_Result hash_map_get_(Hash_Map *hash_map, void *key, b32 copy_result)
+procedure Get_Result hash_map_get_(Hash_Map *hash_map, void *key, B32 copy_result)
 {
     Get_Result result = {0};
 
-    u32 hash_value = (u32)hash_calc(key, hash_map->key_size);
-    u32 hash_slot = hash_value & (ArrayCount(hash_map->hash_nodes) - 1);
+    U32 hash_value = (U32)hash_calc(key, hash_map->key_size);
+    U32 hash_slot = hash_value & (ArrayCount(hash_map->hash_nodes) - 1);
 
     Hash_Node *node = hash_slot + hash_map->hash_nodes;
     do

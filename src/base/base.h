@@ -24,6 +24,8 @@
 #define GlueWords_(A, B) A##B
 #define GlueWords(A, B) GlueWords_(A, B)
 
+#define U16Max  65535
+#define U32Max  ((U32)-1)
 #define F32Max  FLT_MAX
 #define F32Min -FLT_MIN
 
@@ -32,7 +34,7 @@
 #else
 #define Assert(Expression)
 #endif
-#define StaticAssert(Expression, ID) global_var u8 GlueWords(ID, __LINE__)[(Expression)?1:-1]
+#define StaticAssert(Expression, ID) global_var U8 GlueWords(ID, __LINE__)[(Expression)?1:-1]
 
 #define InvalidCodePath Assert(!"InvalidCodePath");
 #define InvalidDefaultCase default: {InvalidCodePath}; break
@@ -141,9 +143,9 @@
 #define SingleLinkedListPop(head, tail) SingleLinkedListPop_NextZero(0, head, tail, next)
 
 // TODO(denis): maybe give opportunity to write several values in step argument.
-#define Range(it, start, end, step) (u64 it = start; it < end; it += step)
-#define RangeBack(it, start, end, step) (u64 it = start; it > end; it += step)
-#define Index(it, end) (u64 it = 0; it < end; it += 1)
+#define Range(it, start, end, step) (U64 it = start; it < end; it += step)
+#define RangeBack(it, start, end, step) (U64 it = start; it > end; it += step)
+#define Index(it, end) (U64 it = 0; it < end; it += 1)
 #define Node(it, type, head) (type *it = head; it != 0; it = it->next)
 #define Enum_All(type, it) (type it = (type)0; it < type##_COUNT; it = (type)(it+1))
 #define Enum_NonZero(type, it) (type it = (type)1; it < type##_COUNT; it = (type)(it+1))
@@ -154,6 +156,8 @@
 // #define Values()
 
 /*    ----Types----    */
+// NOTE(denis): old times. For backwards-compatible
+#if 0
 typedef int8_t        s8;
 typedef int16_t       s16;
 typedef int32_t       s32;
@@ -169,5 +173,23 @@ typedef double        f64;
 
 typedef s32           b32;
 typedef int_least32_t b32x;
+#endif
+
+// NOTE(denis): new names. I just want to use Pascal case for all types. Include the default ones.
+typedef int8_t        S8;
+typedef int16_t       S16;
+typedef int32_t       S32;
+typedef int64_t       S64;
+
+typedef uint8_t       U8;
+typedef uint16_t      U16;
+typedef uint32_t      U32;
+typedef uint64_t      U64;
+
+typedef float         F32;
+typedef double        F64;
+
+typedef S32           B32;
+typedef int_least32_t B32X;
 
 #endif

@@ -13,7 +13,7 @@
 // Maybe i should name struct like String_View and name str. Or just rename it to str.
 typedef struct String
 {
-    u8 *data;
+    U8 *data;
     size_t len;
 } String;
 
@@ -28,8 +28,8 @@ typedef struct String_List
 {
     String_Node *head;
     String_Node *tail;
-    u64 node_count;      // or size_t?
-    u64 total_len;       // Whole size of the text. 
+    U64 node_count;      // or size_t?
+    U64 total_len;       // Whole size of the text. 
 } String_List;
 
 typedef struct String_Join
@@ -43,33 +43,33 @@ typedef struct String_Join
 // But string_builder is just array, so we just write dynamic array macros
 // Or we just need have the string_array type.
 procedure String string_make(char *data);
-procedure String string_make_len(u8 *data, u64 len);
+procedure String string_make_len(U8 *data, U64 len);
 procedure String string_append(Arena arena, String a, String b);
 procedure String string_copy(Arena *arena, String source);
 procedure String char_to_string(Arena *arena, char ch);
 procedure String string_to_c_style(Arena *arena, String string);
 
 // Chars
-procedure b32 char_is_space(u8 ch);
-procedure b32 char_is_upper(u8 ch);
-procedure b32 char_is_lower(u8 ch);
-procedure b32 char_is_alpha(u8 ch);
-procedure b32 char_is_slash(u8 ch);
-procedure b32 char_is_digit(u8 ch, u32 base);
-procedure u8 lower_from_char(u8 ch);
-procedure u8 upper_from_char(u8 ch);
-procedure u8 normalize_slash_from_char(u8 ch);
+procedure B32 char_is_space(U8 ch);
+procedure B32 char_is_upper(U8 ch);
+procedure B32 char_is_lower(U8 ch);
+procedure B32 char_is_alpha(U8 ch);
+procedure B32 char_is_slash(U8 ch);
+procedure B32 char_is_digit(U8 ch, U32 base);
+procedure U8 lower_from_char(U8 ch);
+procedure U8 upper_from_char(U8 ch);
+procedure U8 normalize_slash_from_char(U8 ch);
 
 // Comparison.
-procedure b32 string_equal(String a, String b);
-procedure b32 string_equal_no_case(String a, String b);
+procedure B32 string_equal(String a, String b);
+procedure B32 string_equal_no_case(String a, String b);
 
 procedure int string_compare(String a, String b);
 procedure int string_compare_no_case(String a, String b);
 
 // Containts helpers.
-procedure b32 string_contains_string(String string, String sub_string);
-procedure b32 string_contains_char(String string, char ch);
+procedure B32 string_contains_string(String string, String sub_string);
+procedure B32 string_contains_char(String string, char ch);
 
 // Join
 // TODO(denis): Should have a default version with a default heap allocator.

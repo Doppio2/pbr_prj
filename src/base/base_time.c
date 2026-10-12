@@ -1,7 +1,7 @@
-procedure u64 file_get_last_write(File_Handle file_handle)
+procedure U64 file_get_last_write(File_Handle file_handle)
 {
 #if defined(_WIN32)
-    u64 result;
+    U64 result;
 
     FILETIME file_time_write;
 
@@ -11,8 +11,8 @@ procedure u64 file_get_last_write(File_Handle file_handle)
     }
     else
     {
-        result = ((u64)file_time_write.dwHighDateTime << 32) | 
-            ((u64)file_time_write.dwLowDateTime);
+        result = ((U64)file_time_write.dwHighDateTime << 32) | 
+            ((U64)file_time_write.dwLowDateTime);
     }
 
 #else

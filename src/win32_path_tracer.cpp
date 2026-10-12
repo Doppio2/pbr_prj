@@ -1,9 +1,9 @@
 #include <windows.h>
 
-procedure u64
-locked_add_and_return_previous_value(u64 volatile *value, u64 addend)
+procedure U64
+locked_add_and_return_previous_value(U64 volatile *value, U64 addend)
 {
-    u64 result = InterlockedExchangeAdd64((volatile LONG64 *)value, addend);
+    U64 result = InterlockedExchangeAdd64((volatile LONG64 *)value, addend);
 
     return result;
 }
@@ -25,12 +25,12 @@ create_work_thread(void *parameter)
     CloseHandle(thread_handle);
 }
 
-procedure u32
+procedure U32
 get_cpu_core_count(void)
 {
     SYSTEM_INFO info;
     GetSystemInfo(&info);
-    u32 result = info.dwNumberOfProcessors;
+    U32 result = info.dwNumberOfProcessors;
 
     return result;
 }

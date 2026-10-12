@@ -1,0 +1,6 @@
+CLOCK_PER_SEC 1000
+Configuration: 12 cores with 240 6464 (16k/tile) tiles
+Quality: 1024 rays/pixel, 8 bounces(max) per ray
+Raycasting time: 159512ms
+Total bounces: 1849720424
+Total bounces: 0.000086ms/bounce

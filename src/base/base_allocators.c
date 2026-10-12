@@ -3,7 +3,7 @@
 
 // TODO(denis): Maybe this should be a macro.
 procedure void 
-*memory_alloc(Allocator *allocator, u64 size)
+*memory_alloc(Allocator *allocator, U64 size)
 {
     void *result;
 
@@ -15,7 +15,7 @@ procedure void
         } break;
         case Allocator_Type_ARENA:
         {
-            result = push_array(allocator->use.arena, u8, size);
+            result = push_array(allocator->use.arena, U8, size);
         } break;
         //case ALLOCATOR_TYPE_HEAP:
         //{

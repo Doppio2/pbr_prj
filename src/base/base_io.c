@@ -1,12 +1,12 @@
 // TODO(denis): maybe i should use backend stuff and io_open_file will just macros the use
 // os specific function. 
-procedure File_Handle io_open_file(String path, u32 access_mode, u32 share_mode)
+procedure File_Handle io_open_file(String path, U32 access_mode, U32 share_mode)
 {
     File_Handle result = {};
 
 #if defined(_WIN32)
-    u32 win32_access_mode = 0;
-    u32 win32_share_mode = 0;
+    U32 win32_access_mode = 0;
+    U32 win32_share_mode = 0;
 
     if(access_mode & Io_File_Access_Mode_READ)
     {
@@ -38,9 +38,9 @@ procedure File_Handle io_open_file(String path, u32 access_mode, u32 share_mode)
     return result;
 }
 
-procedure b32 io_is_file_handle_valid(File_Handle file_handle)
+procedure B32 io_is_file_handle_valid(File_Handle file_handle)
 {
-    b32 result;
+    B32 result;
 
 #if defined(_WIN32)
     if(file_handle.file != INVALID_HANDLE_VALUE)

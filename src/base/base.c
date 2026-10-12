@@ -1,15 +1,15 @@
-procedure b32 
-memory_is_zero(void *ptr, u64 size)
+procedure B32 
+memory_is_zero(void *ptr, U64 size)
 {
-    b32 result = 1;
+    B32 result = 1;
 
     // NOTE(denis): break down size in two parts.
-    u64 quotient8 = (size >> 3);      // Fast way to get integer part of the division by 8. 
-    u64 remainder8 = (size&0x7);        // Fast way to get reminder of division by 8. 
+    U64 quotient8 = (size >> 3);      // Fast way to get integer part of the division by 8. 
+    U64 remainder8 = (size&0x7);        // Fast way to get reminder of division by 8. 
 
     // Start reading bytes with 8-byte stride.
-    u64 *ptr64 = (u64*)ptr;
-    for(u64 count = 0; 
+    U64 *ptr64 = (U64*)ptr;
+    for(U64 count = 0; 
         count < quotient8;
         count +=1, ptr64 += 1)
     {
@@ -24,8 +24,8 @@ memory_is_zero(void *ptr, u64 size)
     // bytes but they do not fit 
     // into an 8-byte stride, 
     // we switch to byte-to-byte reading mode.
-    u8 *ptr8 = (u8*)ptr64;
-    for(u64 count = 0;
+    U8 *ptr8 = (U8*)ptr64;
+    for(U64 count = 0;
         count < remainder8;
         count += 1, ptr8 += 1)
     {
@@ -40,7 +40,7 @@ memory_is_zero(void *ptr, u64 size)
     return result;
 }
 
-global_var const u8 integer_to_char_table[16] = 
+global_var const U8 integer_to_char_table[16] = 
 {
     '0','1','2','3',
     '4','5','6','7',
@@ -48,7 +48,7 @@ global_var const u8 integer_to_char_table[16] =
     'C','D','E','F',
 };
 
-global_var const u8 char_to_integer_table[128] = 
+global_var const U8 char_to_integer_table[128] = 
 {
     0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
     0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,

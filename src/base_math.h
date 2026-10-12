@@ -8,57 +8,57 @@
 // such like .xy, .yz, .uv and etc.
 
 #define Pi32 3.141592653589793f
-#define Tau32 6.283185307179586
+#define TaU32 6.283185307179586
 
 typedef union V2
 {
     struct
     {
-        f32 x;
-        f32 y;
+        F32 x;
+        F32 y;
     };
     struct
     {
-        f32 u;
-        f32 v;
+        F32 u;
+        F32 v;
     };
-    f32 E[2];
+    F32 E[2];
 } V2;
 
 typedef union V3
 {
     struct
     {
-        f32 x;
-        f32 y;
-        f32 z;
+        F32 x;
+        F32 y;
+        F32 z;
     };
     struct
     {
-        f32 r;
-        f32 g;
-        f32 b;
+        F32 r;
+        F32 g;
+        F32 b;
     };
-    f32 E[3];
+    F32 E[3];
 } V3;
 
 typedef union V4
 {
     struct
     {
-        f32 x;
-        f32 y;
-        f32 z;
-        f32 w;
+        F32 x;
+        F32 y;
+        F32 z;
+        F32 w;
     };
     struct 
     {
-        f32 r;
-        f32 g;
-        f32 b;
-        f32 a;
+        F32 r;
+        F32 g;
+        F32 b;
+        F32 a;
     };
-    f32 E[4];
+    F32 E[4];
 } V4;
 
 typedef struct XYZ_RGBA_UV_Vertex
@@ -82,7 +82,7 @@ typedef struct XYZ_UV_Vertex
 #if defined(__cplusplus)
 // -- V2 --
 inline V2
-operator*(f32 a, V2 b)
+operator*(F32 a, V2 b)
 {
     V2 result;
     result.x = b.x * a;
@@ -92,7 +92,7 @@ operator*(f32 a, V2 b)
 }
 
 inline V2 
-operator*(V2 b, f32 a)
+operator*(V2 b, F32 a)
 {
     V2 result = a*b;
 
@@ -100,7 +100,7 @@ operator*(V2 b, f32 a)
 }
 
 inline V2 &
-operator*=(V2 &a, f32 b)
+operator*=(V2 &a, F32 b)
 {
     a = b * a;
 
@@ -155,7 +155,7 @@ operator-=(V2 &a, V2 b)
 
 // -- V3 --
 inline V3
-operator*(f32 a, V3 b)
+operator*(F32 a, V3 b)
 {
     V3 result;
     result.x = b.x * a;
@@ -166,7 +166,7 @@ operator*(f32 a, V3 b)
 }
 
 inline V3 
-operator*(V3 b, f32 a)
+operator*(V3 b, F32 a)
 {
     V3 result = a*b;
 
@@ -174,7 +174,7 @@ operator*(V3 b, f32 a)
 }
 
 inline V3 &
-operator*=(V3 &a, f32 b)
+operator*=(V3 &a, F32 b)
 {
     a = b * a;
 
@@ -232,7 +232,7 @@ operator-=(V3 &a, V3 b)
 
 // -- V4 --
 inline V4
-operator*(f32 a, V4 b)
+operator*(F32 a, V4 b)
 {
     V4 result;
     result.x = b.x * a;
@@ -244,7 +244,7 @@ operator*(f32 a, V4 b)
 }
 
 inline V4 
-operator*(V4 b, f32 a)
+operator*(V4 b, F32 a)
 {
     V4 result = a*b;
 
@@ -252,7 +252,7 @@ operator*(V4 b, f32 a)
 }
 
 inline V4 &
-operator*=(V4 &a, f32 b)
+operator*=(V4 &a, F32 b)
 {
     a = b * a;
 

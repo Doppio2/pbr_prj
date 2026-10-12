@@ -22,24 +22,24 @@ typedef struct Hash_Node
 // And directly pass arena in a every call of insert.
 typedef struct Hash_Map
 {
-    u64 key_size;
-    u64 value_size;
-    u64 hash_nodes_count;
+    U64 key_size;
+    U64 value_size;
+    U64 hash_nodes_count;
     Hash_Node hash_nodes[HASH_NODES_COUNT];     // Should i alloc it on arena??
 } Hash_Map;
 
 typedef struct Get_Result
 {
     void *value;
-    b32 is_found;
+    B32 is_found;
 } Get_Result;
 
-inline procedure u64 fnv_1a(void *data, u64 size)
+inline procedure U64 fnv_1a(void *data, U64 size)
 {
-    u8 *bytes = (u8 *)data;
+    U8 *bytes = (U8 *)data;
 
     // Offset basis.
-    u64 hash = 14695981039346656037ULL;
+    U64 hash = 14695981039346656037ULL;
 
     for Index(index, size)
     {
@@ -50,13 +50,13 @@ inline procedure u64 fnv_1a(void *data, u64 size)
     return hash;
 }
 
-inline procedure void hash_map_init_(Hash_Map *hash_map, u64 key_size, u64 value_size)
+inline procedure void hash_map_init_(Hash_Map *hash_map, U64 key_size, U64 value_size)
 {
     hash_map->key_size = key_size;
     hash_map->value_size = value_size;
 }
 
-procedure Get_Result hash_map_get_(Hash_Map *hash_map, void *key, b32 copy_result);
+procedure Get_Result hash_map_get_(Hash_Map *hash_map, void *key, B32 copy_result);
 procedure void hash_map_set_(Arena *arena, Hash_Map *hash_map, void *key, void *value);
 
 #endif 

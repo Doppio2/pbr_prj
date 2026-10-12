@@ -45,41 +45,41 @@ Usage code can make as many arenas as necessary, and choose them at will for spe
 // -- Simple arena allocator without growing--.
 typedef struct Arena 
 {
-    u64 memory_size;      
+    U64 memory_size;      
     // NOTE(denis): do i need a field for filled memory???
-    u64 base_pos;         // NOTE(denis): Not sure, that i need it for a simple linear allocator.
-    u64 pos;
+    U64 base_pos;         // NOTE(denis): Not sure, that i need it for a simple linear allocator.
+    U64 pos;
 } Arena;
 
 // TODO(denis):
 typedef struct Temp_Arena
 {
     Arena *arena; 
-    u64 pos;
+    U64 pos;
 } Temp_Arena;
 
 // -- Arena globals settings.--.
 // TODO: Figure out what is reserve size and commit size.
 // Foreawhile i just use MEM_RESERVE|MEM_COMMIT and i don't need reserve and commit memory.
-global_var u64 ArenaDefaultSize = Kilobytes(64); 
-global_var u64 LargeArenaDefaultSize = Megabytes(64); 
-global_var u64 DefaultAlign = 8;                     // We can take dafult align as 8 or 16. It does not matter. 
+global_var U64 ArenaDefaultSize = Kilobytes(64); 
+global_var U64 LargeArenaDefaultSize = Megabytes(64); 
+global_var U64 DefaultAlign = 8;                     // We can take dafult align as 8 or 16. It does not matter. 
 
 // -- Create or destroy a 'stack' - an "arena" --.
-procedure Arena *arena_alloc(u64 memory_size);
+procedure Arena *arena_alloc(U64 memory_size);
 procedure void arena_free(Arena *arena);
 
 // -- Push some bytes onto the 'stack' - the way to allocate -- .
-procedure void *arena_push(Arena *arena, u64 size, u64 align);
+procedure void *arena_push(Arena *arena, U64 size, U64 align);
 
 // 2 Ways to free:
 // Roll the arena state back by the position.
-procedure void arena_pop_to(Arena *arena, u64 pos); 
+procedure void arena_pop_to(Arena *arena, U64 pos); 
 // Pop some bytes off the 'stack'.
-procedure void arena_pop(Arena *arena, u64 size);
+procedure void arena_pop(Arena *arena, U64 size);
 
 // Get the # of bytes currently allocated.
-procedure u64 arena_get_pos(Arena *arena);
+procedure U64 arena_get_pos(Arena *arena);
 
 // Also some useful popping helpers:
 // Set arena state to the zero.
