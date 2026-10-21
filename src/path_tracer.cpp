@@ -3,23 +3,10 @@
    Пока я делаю все по гайду я придерживаюсь C standard lib.
    Как я начну читать книгу и переделывать path tracer в более серьезный, все слои и поменяю на собственный из 
    base.
-   Просто щас хочется по-быстрее. 
 
    Потоки точно надо будет свои оргинизовать.
 
-   1:10:52 day 2.
-
    TODO(denis): По проекту.
-
-   -- handmade ray--
-   
-
-   - xor_shift32 needs to be replaced by something that can generate good random.
-     values reasonable quickly!
-
-   -- Почему-то пересвет.
-
-   -- мои todooooшки--
 */
 
 #include <stdio.h>
@@ -34,11 +21,9 @@
 #include "base/base.c"
 // ----
 
-// -- 'Math' module --
+// -- One header math stuff --
 #include "base_math.h"
-#include "base_math.cpp"
-
-#include "lane.h"
+#include "lane_math.h"
 
 #include "path_tracer.h"
 
@@ -61,7 +46,7 @@ procedure Lane_F32
 random_unilateral(Random_Series *series)
 {
     // TODO(denis): _MUST_ replace this with better entropy later. 
-    Lane_F32 result = lane_f32_from_u32(xor_shift32(series)) / lane_f32_from_u32(U32Max);
+    Lane_F32 result = lane_f32_from_lane_u32(xor_shift32(series) >> 1) / (F32)(U32Max >> 1);
 
     return result;
 }
@@ -142,29 +127,32 @@ cast_sample_rays(Cast_State *state)
 {
     // In.
     World *world = state->world;
-    Lane_U32 rays_per_pixel = state->rays_per_pixel;
-    Lane_U32 max_bounce_count = state->max_bounce_count;
-    Lane_F32 film_width = state->film_width;
-    Lane_F32 film_height = state->film_height;
-    Lane_F32 half_pixel_width = state->half_pixel_width; 
-    Lane_F32 half_pixel_height = state->half_pixel_height;
-    Lane_F32 film_x = state->film_x + half_pixel_width; 
+    U32 rays_per_pixel = state->rays_per_pixel;
+    U32 max_bounce_count = state->max_bounce_count;
+    Lane_F32 film_width = lane_f32_from_f32(state->film_width);
+    Lane_F32 film_height = lane_f32_from_f32(state->film_height);
+    Lane_F32 half_pixel_width = lane_f32_from_f32(state->half_pixel_width); 
+    Lane_F32 half_pixel_height = lane_f32_from_f32(state->half_pixel_height);
+    Lane_F32 film_x = state->film_x + half_pixel_width;
     Lane_F32 film_y = state->film_y + half_pixel_height;
-    Lane_V3  film_center = state->film_center; 
-    Lane_F32 half_film_width = state->half_film_width; 
-    Lane_F32 half_film_height = state->half_film_height;
-    Lane_V3  camera_dir_x = state->camera_dir_x; 
-    Lane_V3  camera_dir_y = state->camera_dir_y; 
-    Lane_V3  camera_dir_z = state->camera_dir_z; 
-    Lane_V3  camera_pos = state->camera_pos;
+    Lane_V3  film_center = lane_v3_from_v3(state->film_center); 
+    Lane_F32 half_film_width = lane_f32_from_f32(state->half_film_width);
+    Lane_F32 half_film_height = lane_f32_from_f32(state->half_film_height);
+    Lane_V3  camera_dir_x = lane_v3_from_v3(state->camera_dir_x); 
+    Lane_V3  camera_dir_y = lane_v3_from_v3(state->camera_dir_y); 
+    Lane_V3  camera_dir_z = lane_v3_from_v3(state->camera_dir_z); 
+    Lane_V3  camera_pos = lane_v3_from_v3(state->camera_pos);
     Random_Series series = state->series;
 
     // NOTE(denis): Are we woried about wrapping here?
-    Lane_U32 bounces_computed = 0;
+    Lane_U32 bounces_computed = lane_u32_from_u32(0);
+    U64 loops_computed = 0; 
     Lane_V3 final_color = {};
 
     U32 lane_width = LANE_WIDTH;
     U32 lane_ray_count = rays_per_pixel / lane_width;
+    Assert((lane_ray_count*LANE_WIDTH) == rays_per_pixel);
+
     F32 contrib = 1.0f / ((F32)(rays_per_pixel));
     for(U32 ray_index = 0;
         ray_index < lane_ray_count;
@@ -178,25 +166,26 @@ cast_sample_rays(Cast_State *state)
         Lane_V3 ray_direction = v3_normalize_or_zero(film_position - camera_pos);
 
         // TODO(denis): This is a completely ad-hoc tolerance for now. 
-        Lane_F32 tolerance = 0.0001f;
-        Lane_F32 min_hit_distance = 0.001f;
+        Lane_F32 tolerance = lane_f32_from_f32(0.0001f);
+        Lane_F32 min_hit_distance = lane_f32_from_f32(0.001f);
 
-        Lane_V3 sample = v3_make(0, 0, 0);
-        Lane_V3 attenuation = v3_make(1.0f, 1.0f, 1.0f);
+        Lane_V3 sample = lane_v3_from_v3(v3_make(0, 0, 0));
+        Lane_V3 attenuation = lane_v3_from_v3(v3_make(1.0f, 1.0f, 1.0f));
 
-        Lane_U32 lane_mask = 0xFFFFFFFF;
+        Lane_U32 lane_mask = lane_u32_from_u32(0xFFFFFFFF);
 
         // TODO(denis): Monte-Carlo termination?
         for(U32 bounce_count = 0;
             bounce_count < max_bounce_count;
             ++bounce_count)
         {
-            Lane_F32 hit_distance = F32Max;
-            Lane_U32 hit_material_index = 0;
-            Lane_V3 next_normal = v3_make(0.0f, 0.0f, 0.0f);
+            Lane_F32 hit_distance = lane_f32_from_f32(F32Max);
+            Lane_U32 hit_material_index = lane_u32_from_u32(0);
+            Lane_V3 next_normal = lane_v3_from_v3(v3_make(0.0f, 0.0f, 0.0f));
 
-            Lane_U32 lane_increment = 1;
+            Lane_U32 lane_increment = lane_u32_from_u32(1);
             bounces_computed += (lane_increment & lane_mask);
+            loops_computed += LANE_WIDTH;
 
             for(U32 plane_index = 0;
                 plane_index < world->plane_count;
@@ -204,20 +193,26 @@ cast_sample_rays(Cast_State *state)
             {
                 Plane plane = world->planes[plane_index];
 
-                Lane_V3 plane_n = plane.n;
-                Lane_F32 plane_d = plane.d;
-                Lane_U32 plane_material_index = plane.material_index;
+                Lane_V3 plane_n = lane_v3_from_v3(plane.n);
+                Lane_F32 plane_d = lane_f32_from_f32(plane.d);
 
                 Lane_F32 denominator = v3_dot(plane_n, ray_direction);
-                Lane_F32 t = (-plane_d - v3_dot(plane_n, ray_origin)) / denominator;
+                Lane_U32 denominator_mask = ((denominator < -tolerance) | (denominator > tolerance));
 
-                Lane_U32 denominator_mask = ((denominator < -tolerance) || (denominator > tolerance));
-                Lane_U32 t_mask = ((t > min_hit_distance) && (t < hit_distance));
-                Lane_U32 hit_mask = (denominator_mask & t_mask);
+                if(!mask_is_zeroed(denominator_mask))
+                {
+                    Lane_F32 t = (-plane_d - v3_dot(plane_n, ray_origin)) / denominator;
 
-                f32_conditional_assign(&hit_distance, hit_mask, t);
-                u32_conditional_assign(&hit_material_index, hit_mask, plane_material_index);
-                v3_conditional_assign(&next_normal, hit_mask, plane_n);
+                    Lane_U32 t_mask = ((t > min_hit_distance) & (t < hit_distance));
+                    Lane_U32 hit_mask = (denominator_mask & t_mask);
+                    if(!mask_is_zeroed(hit_mask))
+                    {
+                        Lane_U32 plane_material_index = lane_u32_from_u32(plane.material_index);
+                        f32_conditional_assign(&hit_distance, hit_mask, t);
+                        u32_conditional_assign(&hit_material_index, hit_mask, plane_material_index);
+                        v3_conditional_assign(&next_normal, hit_mask, plane_n);
+                    }
+                }
             }
 
             for(U32 sphere_index = 0;
@@ -226,9 +221,8 @@ cast_sample_rays(Cast_State *state)
             {
                 Sphere sphere = world->spheres[sphere_index];
 
-                Lane_V3 sphere_p = sphere.p;
-                Lane_F32 sphere_r = sphere.r;
-                Lane_U32 sphere_material_index = sphere.material_index;
+                Lane_V3 sphere_p = lane_v3_from_v3(sphere.p);
+                Lane_F32 sphere_r = lane_f32_from_f32(sphere.r);
 
                 Lane_V3 sphere_relative_ray_origin = ray_origin - sphere_p ;
 
@@ -236,67 +230,78 @@ cast_sample_rays(Cast_State *state)
                 Lane_F32 b = 2.0f*v3_dot(ray_direction, sphere_relative_ray_origin);
                 Lane_F32 c = v3_dot(sphere_relative_ray_origin, sphere_relative_ray_origin) - sphere_r*sphere_r;
 
-                Lane_F32 denominator = 2.0f*a; 
                 Lane_F32 root_term = square_root(b*b - 4.0f*a*c);
-                Lane_F32 tp = (-b + root_term) / denominator;
-                Lane_F32 tn = (-b - root_term) / denominator;
-
                 Lane_U32 root_mask = root_term > tolerance;
+                if(!mask_is_zeroed(root_mask))
+                {
+                    Lane_F32 denominator = 2.0f*a; 
 
-                Lane_F32 t = tp;
-                Lane_U32 pick_mask = ((tn > min_hit_distance) && (tn < tp));
-                f32_conditional_assign(&t, pick_mask, tn);
+                    Lane_F32 tp = (-b + root_term) / denominator;
+                    Lane_F32 tn = (-b - root_term) / denominator;
 
-                Lane_U32 t_mask = (t > min_hit_distance) & (t < hit_distance);
-                Lane_U32 hit_mask = (root_mask & t_mask);
+                    Lane_F32 t = tp;
+                    Lane_U32 pick_mask = ((tn > min_hit_distance) & (tn < tp));
+                    f32_conditional_assign(&t, pick_mask, tn);
 
-                // TODO(denis): reuse the intersection computation to get the normal out!
-                f32_conditional_assign(&hit_distance, hit_mask, t);
-                u32_conditional_assign(&hit_material_index, hit_mask, sphere_material_index);
-                v3_conditional_assign(&next_normal, hit_mask, v3_normalize_or_zero(t*ray_direction + sphere_relative_ray_origin));
+                    Lane_U32 t_mask = (t > min_hit_distance) & (t < hit_distance);
+                    Lane_U32 hit_mask = (root_mask & t_mask);
+
+                    if(!mask_is_zeroed(hit_mask))
+                    {
+                        Lane_U32 sphere_material_index = lane_u32_from_u32(sphere.material_index);
+
+                        // TODO(denis): reuse the intersection computation to get the normal out!
+                        f32_conditional_assign(&hit_distance, hit_mask, t);
+                        u32_conditional_assign(&hit_material_index, hit_mask, sphere_material_index);
+                        v3_conditional_assign(&next_normal, hit_mask, v3_normalize_or_zero(t*ray_direction + sphere_relative_ray_origin));
+                    }
+                }
             }
 
             //
             // TODO(denis): n-way load
             //
 
-            Material material = world->materials[hit_material_index];
+            Lane_V3 material_emit_color = lane_mask & gather_v3(world->materials, hit_material_index, emit_color);
+            Lane_V3 material_reflect_color = gather_v3(world->materials, hit_material_index, reflect_color);
+            Lane_F32 material_specular = gather_f32(world->materials, hit_material_index, specular);
 
-            Lane_V3 material_emit_color = material.emit_color;      // NOTE(denis): Must return 0 on lane mask!!!!
-            Lane_V3 material_reflect_color = material.reflect_color;
-            F32 material_scatter = material.scatter;
             //
             // 
             //
 
-            sample += v3_hadamard(attenuation, material.emit_color);
-            lane_mask &= (hit_material_index != 0);
-
-            // TODO(denis): Real reflectance.
             sample += v3_hadamard(attenuation, material_emit_color);
-            Lane_F32 cos_atten = Max(v3_dot(-ray_direction, next_normal), 0);
-            attenuation = v3_hadamard(attenuation, cos_atten*material_reflect_color);
-
-            ray_origin += hit_distance*ray_direction;
-
-            // TODO(denis): These are not accurate permutations.
-            Lane_V3 pure_bounce = ray_direction - 2.0f*v3_dot(ray_direction, next_normal)*next_normal;
-            Lane_V3 random_bounce = v3_normalize_or_zero(next_normal + 
-                                                         v3_make(random_bilateral(&series), 
-                                                          random_bilateral(&series), 
-                                                          random_bilateral(&series)));
-            ray_direction = v3_normalize_or_zero(v3_lerp(random_bounce, material_scatter, pure_bounce));
+            lane_mask &= (hit_material_index != lane_u32_from_u32(0));
 
             if(mask_is_zeroed(lane_mask))
             {
                 break;
             }
+            else
+            {
+
+                // TODO(denis): Real reflectance.
+                Lane_F32 cos_atten = lane_max(v3_dot(-ray_direction, next_normal), lane_f32_from_f32(0));
+                attenuation = v3_hadamard(attenuation, cos_atten*material_reflect_color);
+
+                ray_origin += hit_distance*ray_direction;
+
+                // TODO(denis): These are not accurate permutations.
+                Lane_V3 pure_bounce = ray_direction - 2.0f*v3_dot(ray_direction, next_normal)*next_normal;
+                Lane_V3 random_bounce = v3_normalize_or_zero(next_normal + 
+                        lane_v3_make(random_bilateral(&series), 
+                            random_bilateral(&series), 
+                            random_bilateral(&series)));
+                ray_direction = v3_normalize_or_zero(v3_lerp(random_bounce, material_specular, pure_bounce));
+
+            }
         }
 
-        final_color += contrib*sample;
+        final_color += lane_f32_from_f32(contrib)*sample;
     }
 
     state->bounces_computed += u32_horizontal_add(bounces_computed); 
+    state->loops_computed += loops_computed;
     state->final_color = v3_horizontal_add(final_color);
     state->series = series;
 }
@@ -326,7 +331,8 @@ render_tile(Work_Queue *queue)
     state.max_bounce_count = queue->max_bounce_count;
     state.series = order->entropy;
 
-    state.camera_pos = v3_make(0, -10, 1);
+    // NOTE(denis): should this be in v3 or Lane_V3
+    state.camera_pos  =  v3_make(0.0f, -10.0f, 1.0f);
     state.camera_dir_z = v3_normalize_or_zero(state.camera_pos);
     state.camera_dir_x = v3_normalize_or_zero(v3_cross(v3_make(0, 0, 1), state.camera_dir_z));
     state.camera_dir_y = v3_normalize_or_zero(v3_cross(state.camera_dir_z, state.camera_dir_x));
@@ -353,6 +359,7 @@ render_tile(Work_Queue *queue)
     state.half_pixel_height = 0.5f / image.height;
 
     state.bounces_computed = 0;
+    state.loops_computed = 0;
 
     for(U32 y = y_min;
         y < one_past_y_max;
@@ -369,13 +376,12 @@ render_tile(Work_Queue *queue)
             state.film_x = -1.0f + 2.0f*((F32)x / image.width);
 
             cast_sample_rays(&state);
-            V3 final_color = state.final_color;
 
             V4 bmp_color = 
             {
-                255.0f*exact_linear_to_srgb(final_color.r),
-                255.0f*exact_linear_to_srgb(final_color.g),
-                255.0f*exact_linear_to_srgb(final_color.b),
+                255.0f*exact_linear_to_srgb(state.final_color.r),
+                255.0f*exact_linear_to_srgb(state.final_color.g),
+                255.0f*exact_linear_to_srgb(state.final_color.b),
                 255.0f,
             };
 
@@ -387,6 +393,7 @@ render_tile(Work_Queue *queue)
     }
 
     locked_add_and_return_previous_value(&queue->bounces_computed, state.bounces_computed);
+    locked_add_and_return_previous_value(&queue->loops_computed, state.loops_computed);
     locked_add_and_return_previous_value(&queue->tile_retired_count, 1);
 
     return true;
@@ -404,11 +411,11 @@ int main()
     materials[2].reflect_color = v3_make(0.7f, 0.5f, 0.3f); 
     materials[3].emit_color = v3_make(4.0f, 0.0f, 0.0f); 
     materials[4].reflect_color = v3_make(0.2f, 0.8f, 0.2f); 
-    materials[4].scatter = 0.7f;
+    materials[4].specular = 0.7f;
     materials[5].reflect_color = v3_make(0.4f, 0.8f, 0.9f); 
-    materials[5].scatter = 0.85f;
+    materials[5].specular = 0.85f;
     materials[6].reflect_color = v3_make(0.95f, 0.95f, 0.95f); 
-    materials[6].scatter = 1.0f;
+    materials[6].specular = 1.0f;
 
     Plane planes[1] = {};
     planes[0].n = v3_make(0, 0, 1);
@@ -440,7 +447,7 @@ int main()
     world.sphere_count = ArrayCount(spheres);
     world.spheres = spheres;
 
-    U32 core_count =  get_cpu_core_count();
+    U32 core_count = get_cpu_core_count();
     U32 tile_width = image.width / core_count;
     U32 tile_height = tile_width;
     // TODO(denis): find the sweet spot on my machine.
@@ -454,8 +461,9 @@ int main()
     queue.max_bounce_count = 8;
     queue.rays_per_pixel = 1024;
 
-    printf("Configuration: %d cores with %d %d%d (%dk/tile) tiles\n", 
-           core_count, total_tile_count, tile_width, tile_height, tile_width*tile_height*4/1024);
+    printf("Configuration: %d cores with %d %d%d (%dk/tile) tiles, %d-wide lanes\n", 
+           core_count, total_tile_count, tile_width, tile_height, tile_width*tile_height*4/1024,
+           LANE_WIDTH);
     printf("Quality: %d rays/pixel, %d bounces(max) per ray\n",
             queue.rays_per_pixel, queue.max_bounce_count);
 
@@ -492,7 +500,10 @@ int main()
             order->one_past_y_max = one_past_max_y; 
 
             // NOTE(denis): replace this with real entropy;
-            Random_Series entropy = {1214123 + tile_x*23411 + tile_y*12302};
+            Random_Series entropy = {lane_u32_from_u32(1214123 + tile_x*23411 + tile_y*12302,
+                                                       1214123 + tile_x*23411 + tile_y*12302,
+                                                       1214123 + tile_x*23411 + tile_y*12302, 
+                                                       1214123 + tile_x*23411 + tile_y*12302)};
             order->entropy = entropy;  
         }
     }
@@ -524,10 +535,16 @@ int main()
     clock_t end_clock = clock();
     clock_t time_elapsed = end_clock - start_clock;
 
+    U64 used_bounces = queue.bounces_computed;
+    U64 total_bounces = queue.loops_computed;
+    U64 wasted_bounces = total_bounces - used_bounces;
+
     fprintf(stderr, "\n");
     printf("Raycasting time: %dms\n", time_elapsed);
-    printf("Total bounces: %llu\n", queue.bounces_computed);
-    printf("Total bounces: %fms/bounce\n", (F64)time_elapsed / (F64)queue.bounces_computed);
+    printf("Total bounces: %llu\n", used_bounces);
+    printf("Total loops: %llu\n", total_bounces);
+    printf("Wasted bounces: %llu (%.02f%%)\n", wasted_bounces, 100.0f * (F32)wasted_bounces / (F32)total_bounces);
+    printf("Performance: %fms/bounce\n", (F64)time_elapsed / (F64)queue.bounces_computed);
 
     image_write(image, "test.bmp");
 

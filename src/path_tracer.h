@@ -34,7 +34,7 @@ struct Random_Series
 
 struct Material
 {
-    F32 scatter;     // TODO(denis): 0 is pure diffuse("chalk"), 1 is pure specular ("mirror").
+    F32 specular;     // TODO(denis): 0 is pure diffuse("chalk"), 1 is pure specular ("mirror").
     V3 emit_color;
     V3 reflect_color;
 };
@@ -94,6 +94,7 @@ struct Cast_State
     // NOTE(denis): Out.
     V3 final_color;
     U64 bounces_computed;
+    U64 loops_computed;
 };
 
 struct Work_Order
@@ -118,6 +119,7 @@ struct Work_Queue
 
     volatile U64 next_work_order_index;
     volatile U64 bounces_computed;
+    volatile U64 loops_computed;
     volatile U64 tile_retired_count;
 };
 
