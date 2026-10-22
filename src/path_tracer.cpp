@@ -22,8 +22,8 @@
 // ----
 
 // -- One header math stuff --
-#include "base_math.h"
-#include "lane_math.h"
+#include "math/base_math.h"
+#include "math/lane_math.h"
 
 #include "path_tracer.h"
 
@@ -500,11 +500,22 @@ int main()
             order->one_past_y_max = one_past_max_y; 
 
             // NOTE(denis): replace this with real entropy;
-            Random_Series entropy = {lane_u32_from_u32(1214123 + tile_x*23411 + tile_y*12302,
-                                                       1214123 + tile_x*23411 + tile_y*12302,
-                                                       1214123 + tile_x*23411 + tile_y*12302, 
-                                                       1214123 + tile_x*23411 + tile_y*12302)};
-            order->entropy = entropy;  
+#if LANE_WIDTH==8
+                Random_Series entropy = {lane_u32_from_u32(12986142 + tile_x*39845 + tile_y*8210352,
+                                                           390810 + tile_x*12084 + tile_y*38502,
+                                                           12047 + tile_x*305224 + tile_y*89054, 
+                                                           230457 + tile_x*3256732 + tile_y*3572435,
+                                                           325082 + tile_x*83135907 + tile_y*830314,
+                                                           24870523 + tile_x*35802 + tile_y*8235,
+                                                           85202 + tile_x*40325 + tile_y*932523,
+                                                           30857 + tile_x*1243058 + tile_y*50835)};
+#else
+                Random_Series entropy = {lane_u32_from_u32(12986142 + tile_x*39845 + tile_y*8210352,
+                                                           390810 + tile_x*12084 + tile_y*38502,
+                                                           12047 + tile_x*305224 + tile_y*89054, 
+                                                           230457 + tile_x*3256732 + tile_y*3572435)};
+#endif
+                order->entropy = entropy;  
         }
     }
     Assert(queue.work_order_count == total_tile_count);
