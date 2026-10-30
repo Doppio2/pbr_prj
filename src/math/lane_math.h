@@ -2,7 +2,7 @@
 
 #define _LANE_MATH_H
 
-#define LANE_WIDTH 8
+#define LANE_WIDTH 4
 /*
   Some notes on SIMD operations.
 
@@ -31,6 +31,13 @@
 
   -- Add AVX2.
 */
+
+// -- Stuff, that works even for 1 wide. --
+#define f32_gather_member(base_ptr, index, member) f32_gather_(&(base_ptr)->member, sizeof(*(base_ptr)), index)
+#define v3_gather_member(base_ptr, index, member) v3_gather_(&(base_ptr)->member, sizeof(*(base_ptr)), index)
+
+#define f32_gather_array(base_ptr, index) f32_gather_((base_ptr), sizeof(*(base_ptr)), index)
+#define v3_gather_array(base_ptr, index) v3_gather_((base_ptr), sizeof(*(base_ptr)), index)
 
 //
 // NOTE(denis): 4-wide SIMD
@@ -246,6 +253,122 @@ square(Lane_F32 a)
     Lane_F32 result = a * a;
 
     return result;
+}
+
+typedef struct Lane_Sin_Cos_Result
+{
+    Lane_F32 sin;
+    Lane_F32 cos;
+} Lane_Sin_Cos_Result;
+procedure inline Lane_Sin_Cos_Result
+sin_cos(Lane_F32 rad, Lane_U32 flag)
+{
+/*
+    From https://netlib.org/cephes/
+
+    Cephes Math Library Release 2.1
+    Copyright 1987 by Stephen L. Moshier
+    Direct inquiries to 30 Frost Street, Cambridge, MA 02140
+*/
+    // NOTE(denis): ???
+    //Assert(rad >= -2.0f * Pi32 && rad <= 2.0f * Pi32);
+
+    Lane_Sin_Cos_Result result;
+
+    Lane_F32 angle_degrees;
+    Lane_F32 angle_sign;
+    Lane_F32 offset_degrees;
+    Lane_U32 table_index; 
+    Lane_F32 sin_sign;
+    //Lane_F32 sin_offset;
+    Lane_F32 sin_table;
+    Lane_F32 cos_sign;
+    Lane_F32 cos_table;
+    //Lane_F32 cos_offset;
+
+    angle_sign = lane_f32_from_f32(1.0f);
+
+    Lane_U32 negative_angle_maks = rad < 0.0f;
+    f32_conditional_assign(&angle_sign, negative_angle_maks, lane_f32_from_f32(-1));
+    f32_conditional_assign(&rad, negative_angle_maks, -rad);
+
+    angle_degrees = rad * (180.0f / Pi32);
+
+    table_index = lane_u32_from_lane_f32(angle_degrees + lane_f32_from_f32(0.5f));
+    offset_degrees = angle_degrees - lane_f32_from_lane_u32(table_index);
+
+    Lane_U32 second_half_mask = table_index > lane_u32_from_u32(180);
+    sin_sign = 1.0f;
+    cos_sign = 1.0f;
+    f32_conditional_assign(&sin_sign, second_half_mask, lane_f32_from_f32(-1.0f));
+    f32_conditional_assign(&cos_sign, second_half_mask, lane_f32_from_f32(-1.0f));
+    u32_conditional_assign(&table_index, second_half_mask, table_index - lane_u32_from_u32(180));
+
+    Lane_U32 mirror_table_msk = table_index > lane_u32_from_u32(90);
+    f32_conditional_assign(&cos_sign, mirror_table_msk, -cos_sign);
+    u32_conditional_assign(&table_index, mirror_table_msk, lane_u32_from_u32(180) - table_index);
+
+    Lane_U32 trig_sign_mask = sin_sign < 0;
+
+    // TODO(denis): it's ANTI blazing fast.
+    sin_table = f32_gather_array(sin_lookup_table, table_index);
+
+    f32_conditional_assign(&sin_table, trig_sign_mask, -sin_table);
+
+    trig_sign_mask = cos_sign < lane_f32_from_f32(0.0f);
+    cos_table = f32_gather_array(sin_lookup_table, lane_u32_from_u32(90)-table_index);
+    f32_conditional_assign(&cos_table, trig_sign_mask, -cos_table);
+
+    trig_sign_mask = angle_sign < 0;
+    f32_conditional_assign(&sin_table, trig_sign_mask, -sin_table);
+
+    result.sin = sin_table;
+    result.cos = cos_table;
+
+    // TODO(denis): Make this SIMD and test results wit tis method.
+    // Lookup table is bad. 
+#if 0
+    else
+    {
+        // NOTE(denis): now using just AC5 mode.
+        // Find sine and cosine
+        // of the residual angle between -0.5 and +0.5 degree.
+        
+        // relative error = 6.346e-6.
+        sin_offset = 1.74531817576426662296e-2f*offset_degrees;
+        // relative error = 3.173e-6.
+        cos_offset = 1.0f - 1.52308226602566149927e-4f * square(offset_degrees);
+
+        // Combine the tabulated part and the calculated part by trigonometry.
+        F32 sin_value = sin_table * cos_offset  +  cos_table * sin_offset;
+        if(angle_sign < 0)
+        {
+            sin_value = - sin_value;
+        }
+
+        result.sin = sin_value;
+        result.cos = cos_table * cos_offset  -  sin_table * sin_offset;
+    }
+#endif
+
+
+    return result;
+}
+
+procedure inline Lane_F32
+sin(Lane_F32 rad)
+{
+    Lane_Sin_Cos_Result sin_cos_result = sin_cos(rad, lane_u32_from_u32(0));
+
+    return sin_cos_result.sin;
+}
+
+procedure inline Lane_F32
+cos(Lane_F32 rad)
+{
+    Lane_Sin_Cos_Result sin_cos_result = sin_cos(rad, lane_u32_from_u32(0));
+
+    return sin_cos_result.cos;
 }
 
 procedure inline Lane_F32
@@ -502,9 +625,5 @@ v3_gather_(void *base_ptr, U32 stride, Lane_U32 indecies)
 }
 
 #endif
-
-// -- Stuff, that works even for 1 wide. --
-#define gather_f32(base_ptr, index, member) f32_gather_(&(base_ptr)->member, sizeof(*(base_ptr)), index)
-#define gather_v3(base_ptr, index, member) v3_gather_(&(base_ptr)->member, sizeof(*(base_ptr)), index)
 
 #endif

@@ -97,6 +97,8 @@ struct Cast_State
     U64 loops_computed;
 };
 
+// NOTE(denis): In pbrt book in called tileBoudns. 
+// Work_Order is more detial version of it. In stores a world and image either.
 struct Work_Order
 {
     World *world;

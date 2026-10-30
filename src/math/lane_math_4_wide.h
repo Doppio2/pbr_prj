@@ -197,6 +197,26 @@ operator!=(Lane_F32 a, Lane_F32 b)
     return result;
 }
 
+procedure Lane_U32
+operator-(Lane_U32 a, Lane_U32 b)
+{
+    Lane_U32 result;
+
+    result.v = _mm_sub_epi32(a.v, b.v);
+
+    return result;
+}
+
+procedure Lane_U32
+operator>(Lane_U32 a, Lane_U32 b)
+{
+    Lane_U32 result;
+
+    result.v = _mm_cmpgt_epi32(a.v, b.v);
+
+    return result;
+}
+
 procedure Lane_U32 
 operator<<(Lane_U32 a, U32 shift)
 {
@@ -236,6 +256,16 @@ lane_f32_from_lane_u32(Lane_U32 a)
     Lane_F32 result;
 
     result.v = _mm_cvtepi32_ps(a.v);
+
+    return result;
+}
+
+procedure Lane_U32
+lane_u32_from_lane_f32(Lane_F32 a)
+{
+    Lane_U32 result;
+
+    result.v = _mm_cvtps_epi32(a.v);
 
     return result;
 }

@@ -13,8 +13,8 @@ popd
 IF NOT %LastError%==0 GOTO :end
 
 pushd ..\data
-REM ..\build\path_tracer.exe
-REM start test.bmp
+..\build\path_tracer.exe
+start test.bmp
 popd
 
 :end

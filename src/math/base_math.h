@@ -353,10 +353,241 @@ power(F32 a, F32 b)
 }
 
 procedure inline F32
+floor(F32 a)
+{
+    F32 result = floorf(a);
+    return result;
+}
+
+procedure inline F32
 lerp(F32 a, F32 t, F32 b)
 {
     F32 result = (1.0f - t)*a+t*b;
     return result;
+}
+
+global_var F32 sin_lookup_table[92] = 
+{
+    0.00000000000000000000E0f,
+    1.74524064372835128194E-2f,
+    3.48994967025009716460E-2f,
+    5.23359562429438327221E-2f,
+    6.97564737441253007760E-2f,
+    8.71557427476581735581E-2f,
+    1.04528463267653471400E-1f,
+    1.21869343405147481113E-1f,
+    1.39173100960065444112E-1f,
+    1.56434465040230869010E-1f,
+    1.73648177666930348852E-1f,
+    1.90808995376544812405E-1f,
+    2.07911690817759337102E-1f,
+    2.24951054343864998051E-1f,
+    2.41921895599667722560E-1f,
+    2.58819045102520762349E-1f,
+    2.75637355816999185650E-1f,
+    2.92371704722736728097E-1f,
+    3.09016994374947424102E-1f,
+    3.25568154457156668714E-1f,
+    3.42020143325668733044E-1f,
+    3.58367949545300273484E-1f,
+    3.74606593415912035415E-1f,
+    3.90731128489273755062E-1f,
+    4.06736643075800207754E-1f,
+    4.22618261740699436187E-1f,
+    4.38371146789077417453E-1f,
+    4.53990499739546791560E-1f,
+    4.69471562785890775959E-1f,
+    4.84809620246337029075E-1f,
+    5.00000000000000000000E-1f,
+    5.15038074910054210082E-1f,
+    5.29919264233204954047E-1f,
+    5.44639035015027082224E-1f,
+    5.59192903470746830160E-1f,
+    5.73576436351046096108E-1f,
+    5.87785252292473129169E-1f,
+    6.01815023152048279918E-1f,
+    6.15661475325658279669E-1f,
+    6.29320391049837452706E-1f,
+    6.42787609686539326323E-1f,
+    6.56059028990507284782E-1f,
+    6.69130606358858213826E-1f,
+    6.81998360062498500442E-1f,
+    6.94658370458997286656E-1f,
+    7.07106781186547524401E-1f,
+    7.19339800338651139356E-1f,
+    7.31353701619170483288E-1f,
+    7.43144825477394235015E-1f,
+    7.54709580222771997943E-1f,
+    7.66044443118978035202E-1f,
+    7.77145961456970879980E-1f,
+    7.88010753606721956694E-1f,
+    7.98635510047292846284E-1f,
+    8.09016994374947424102E-1f,
+    8.19152044288991789684E-1f,
+    8.29037572555041692006E-1f,
+    8.38670567945424029638E-1f,
+    8.48048096156425970386E-1f,
+    8.57167300702112287465E-1f,
+    8.66025403784438646764E-1f,
+    8.74619707139395800285E-1f,
+    8.82947592858926942032E-1f,
+    8.91006524188367862360E-1f,
+    8.98794046299166992782E-1f,
+    9.06307787036649963243E-1f,
+    9.13545457642600895502E-1f,
+    9.20504853452440327397E-1f,
+    9.27183854566787400806E-1f,
+    9.33580426497201748990E-1f,
+    9.39692620785908384054E-1f,
+    9.45518575599316810348E-1f,
+    9.51056516295153572116E-1f,
+    9.56304755963035481339E-1f,
+    9.61261695938318861916E-1f,
+    9.65925826289068286750E-1f,
+    9.70295726275996472306E-1f,
+    9.74370064785235228540E-1f,
+    9.78147600733805637929E-1f,
+    9.81627183447663953497E-1f,
+    9.84807753012208059367E-1f,
+    9.87688340595137726190E-1f,
+    9.90268068741570315084E-1f,
+    9.92546151641322034980E-1f,
+    9.94521895368273336923E-1f,
+    9.96194698091745532295E-1f,
+    9.97564050259824247613E-1f,
+    9.98629534754573873784E-1f,
+    9.99390827019095730006E-1f,
+    9.99847695156391239157E-1f,
+    1.00000000000000000000E0f,
+    9.99847695156391239157E-1f,
+};
+
+typedef struct Sin_Cos_Result
+{
+    F32 sin;
+    F32 cos;
+} Sin_Cos_Result;
+procedure inline Sin_Cos_Result
+sin_cos(F32 rad, B32 flag)
+{
+/*
+    From https://netlib.org/cephes/
+
+    Cephes Math Library Release 2.1
+    Copyright 1987 by Stephen L. Moshier
+    Direct inquiries to 30 Frost Street, Cambridge, MA 02140
+*/
+    // NOTE(denis): ???
+    Assert(rad >= -2.0f * Pi32 && rad <= 2.0f * Pi32);
+
+    Sin_Cos_Result result;
+
+    F32 angle_degrees;
+    F32 angle_sign;
+    F32 offset_degrees;
+    U32 table_index; 
+    F32 sin_sign;
+    F32 sin_offset;
+    F32 sin_table;
+    F32 cos_sign;
+    F32 cos_table;
+    F32 cos_offset;
+
+    // Make argument nonnegative.
+    angle_sign = 1.0f;
+    if(rad < 0.0)
+    {
+        angle_sign = -1;
+        rad = -rad;
+    }
+    angle_degrees = rad * (180.0f / Pi32);
+
+    //  Find nearest integer to x.
+    // Note there should be a domain error test here,
+    //  but this is omitted to gain speed.
+    table_index = (U32)(angle_degrees + 0.5f);
+	// the residual.
+    offset_degrees = angle_degrees - (F32)table_index;	
+
+    // Look up the sine and cosine of the integer.
+    if(table_index <= 180)
+    {
+        sin_sign = 1;
+        cos_sign = 1;
+    }
+    else
+    {
+        sin_sign = -1;
+        cos_sign = -1;
+        table_index -= 180;
+    }
+
+    if(table_index > 90)
+    {
+        cos_sign = -cos_sign;
+        table_index = 180 - table_index;
+    }
+
+    sin_table = sin_lookup_table[table_index];
+    if(sin_sign < 0)
+    {
+        sin_table = -sin_table;
+    }
+    cos_table = sin_lookup_table[90-table_index];
+    if(cos_sign < 0)
+    {
+        cos_table = -cos_table;
+    }
+
+    if(!flag)
+    {
+        if(angle_sign < 0)
+        {
+            sin_table = -sin_table;
+        }
+
+        result.sin = sin_table;
+        result.cos = cos_table;
+    }
+    else
+    {
+        // NOTE(denis): now using just AC5 mode.
+        // Find sine and cosine
+        // of the residual angle between -0.5 and +0.5 degree.
+        
+        // relative error = 6.346e-6.
+        sin_offset = 1.74531817576426662296e-2f*offset_degrees;
+        // relative error = 3.173e-6.
+        cos_offset = 1.0f - 1.52308226602566149927e-4f * square(offset_degrees);
+
+        // Combine the tabulated part and the calculated part by trigonometry.
+        F32 sin_value = sin_table * cos_offset  +  cos_table * sin_offset;
+        if(angle_sign < 0)
+        {
+            sin_value = - sin_value;
+        }
+
+        result.sin = sin_value;
+        result.cos = cos_table * cos_offset  -  sin_table * sin_offset;
+    }
+
+    return result;
+}
+
+procedure inline F32
+sin(F32 rad)
+{
+    Sin_Cos_Result sin_cos_result = sin_cos(rad, 0);
+
+    return sin_cos_result.sin;
+}
+
+procedure inline F32
+cos(F32 rad)
+{
+    Sin_Cos_Result sin_cos_result = sin_cos(rad, 0);
+
+    return sin_cos_result.cos;
 }
 
 procedure inline V3

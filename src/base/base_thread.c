@@ -19,7 +19,7 @@ procedure Thread_Context
 
 // NOTE(denis) now we have only one thread and two arenas in it.
 // But it just a basis.
-    procedure Arena 
+procedure Arena 
 *thread_context_get_scratch(Arena **conflicts, U64 count)
 {
     Arena *result = 0;

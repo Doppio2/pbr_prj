@@ -60,6 +60,49 @@ random_bilateral(Random_Series *series)
 }
 
 
+// n - is first sampling strategy(for example BSDF)
+// g - is the seond sampling stragegy(for example ) 
+// https://www.pbr-book.org/4ed/Monte_Carlo_Integration/Improving_Efficiency#fragment-SamplingInlineFunctions-0
+// Balance is..... balance heuristic, the power one make weak sampling strategy more weak, and the powerfull one more... powerfull.
+procedure Lane_F32 
+balance_heuristic(Lane_F32 nf, Lane_F32 fPdf, Lane_F32 ng, Lane_F32 gPdf) 
+{
+    Lane_F32 result =  (nf * fPdf) / (nf * fPdf + ng * gPdf);
+
+    return result;
+}
+
+procedure Lane_F32
+power_heuristic(Lane_F32 nf, Lane_F32 fPdf, Lane_F32 ng, Lane_F32 gPdf) 
+{
+    Lane_F32 f = nf * fPdf, g = ng * gPdf;
+    Lane_F32 result = square(f) / (square(f) + square(g));
+    return result;
+}
+
+procedure Lane_V3
+sample_uniform_hemisphere(Random_Series *series)
+{
+    Lane_F32 z = random_unilateral(series);
+    Lane_F32 r = square_root(lane_max(lane_f32_from_f32(0.0f), lane_f32_from_f32(1.0f) - square(z)));
+    Lane_F32 phi = 2*Pi32*random_unilateral(series);
+
+    Lane_Sin_Cos_Result phi_sin_cos = sin_cos(phi, lane_u32_from_u32(0));
+
+    // TODO(denis):
+    Lane_V3 result = lane_v3_make(r*phi_sin_cos.cos, r*phi_sin_cos.sin, z);
+
+    return result;
+}
+
+procedure Lane_F32
+uniform_hemisphere_pdf(void)
+{
+    Lane_F32 result = lane_f32_from_f32(1.0f) / (lane_f32_from_f32(2.0f) * Pi32);
+
+    return result;
+}
+
 procedure U32
 get_total_pixel_size(Image_U32 image)
 {
@@ -158,6 +201,7 @@ cast_sample_rays(Cast_State *state)
         ray_index < lane_ray_count;
         ++ray_index)
     {
+        // TODO(denis): add stratification.
         Lane_F32 off_x = film_x + random_bilateral(&series) * half_pixel_width;
         Lane_F32 off_y = film_y + random_bilateral(&series) * half_pixel_height;
         Lane_V3 film_position = film_center + off_x*half_film_width*camera_dir_x + off_y*half_film_height*camera_dir_y;
@@ -262,9 +306,10 @@ cast_sample_rays(Cast_State *state)
             // TODO(denis): n-way load
             //
 
-            Lane_V3 material_emit_color = lane_mask & gather_v3(world->materials, hit_material_index, emit_color);
-            Lane_V3 material_reflect_color = gather_v3(world->materials, hit_material_index, reflect_color);
-            Lane_F32 material_specular = gather_f32(world->materials, hit_material_index, specular);
+            // NOTE(denis): it's ANTI BLAZING FAST
+            Lane_V3 material_emit_color = lane_mask & v3_gather_member(world->materials, hit_material_index, emit_color);
+            Lane_V3 material_reflect_color = v3_gather_member(world->materials, hit_material_index, reflect_color);
+            Lane_F32 material_specular = f32_gather_member(world->materials, hit_material_index, specular);
 
             //
             // 
@@ -279,21 +324,56 @@ cast_sample_rays(Cast_State *state)
             }
             else
             {
+                // NOTE(denis): from PBRT book.
+                // SampledSpectrum fcos = bsdf.f(wo, wp) * AbsDot(wp, isect.shading.n);
+
+                // if (!fcos)
+                //     return Le;
+                // NOTE(denis):
+                //
+                // Впадлу писать на английском.
+                //
+                // Текущая модель такая:
+                // Считаем wo и wp, где WO старый вектор от нормали, куда мы попадаем, 
+                // а wp новый рандомный.
+                // Далее считаем pdf и brdf
+                // считаем косинус угла между нормалью и новым рандомным вектором, дальше считаем attenuation 
+                // с учетом pdf, brdf и т.д/ 
+                //
+                // В этой одна ОГРОМНАЯ проблема. PDF считается только для матового материала.
+                // У нас нет нормальной симуляции отражений, даже простой с lerp уже нету
+                // Т.е если добавляем lerp, нужно считать brdf и pdf по-умному.
+                //
+                //
+                Lane_U32 diffuse_mask = material_specular < 0.5f;
+
+                Lane_V3 pure_bounce = ray_direction - 2.0f*v3_dot(ray_direction, next_normal)*next_normal;
+
+                // Flip vector if we get 'wrong' direction
+                Lane_V3 random_bounce = v3_normalize_or_zero(sample_uniform_hemisphere(&series));
+                Lane_U32 wrong_side_mask = v3_dot(random_bounce, next_normal) < 0.0f;
+                v3_conditional_assign(&random_bounce, wrong_side_mask, -random_bounce);
+
+                // wo - old ray_direction from the normal.
+                // wp - new random direction in sphere.
+                Lane_V3 wo = -ray_direction;
+                Lane_V3 wp = pure_bounce;
+
+                v3_conditional_assign(&wp, diffuse_mask, random_bounce);
+
+                Lane_F32 pdf = uniform_hemisphere_pdf();
+                Lane_V3 brdf = material_reflect_color*lane_f32_from_f32(1.0f/Pi32);
 
                 // TODO(denis): Real reflectance.
-                Lane_F32 cos_atten = lane_max(v3_dot(-ray_direction, next_normal), lane_f32_from_f32(0));
-                attenuation = v3_hadamard(attenuation, cos_atten*material_reflect_color);
+                Lane_F32 cos_atten = lane_max(v3_dot(wp, next_normal), lane_f32_from_f32(0.0f));
+
+                Lane_V3 mirror_attenuation  = v3_hadamard(attenuation, material_reflect_color);
+                Lane_V3 diffuse_attenuation = v3_hadamard(attenuation, brdf)*(cos_atten/pdf);
+                attenuation = mirror_attenuation;
+                v3_conditional_assign(&attenuation, diffuse_mask, diffuse_attenuation);
 
                 ray_origin += hit_distance*ray_direction;
-
-                // TODO(denis): These are not accurate permutations.
-                Lane_V3 pure_bounce = ray_direction - 2.0f*v3_dot(ray_direction, next_normal)*next_normal;
-                Lane_V3 random_bounce = v3_normalize_or_zero(next_normal + 
-                        lane_v3_make(random_bilateral(&series), 
-                            random_bilateral(&series), 
-                            random_bilateral(&series)));
-                ray_direction = v3_normalize_or_zero(v3_lerp(random_bounce, material_specular, pure_bounce));
-
+                ray_direction = wp;
             }
         }
 
@@ -332,7 +412,7 @@ render_tile(Work_Queue *queue)
     state.series = order->entropy;
 
     // NOTE(denis): should this be in v3 or Lane_V3
-    state.camera_pos  =  v3_make(0.0f, -10.0f, 1.0f);
+    state.camera_pos  =  v3_make(5.0f, -15.0f, 3.0f);
     state.camera_dir_z = v3_normalize_or_zero(state.camera_pos);
     state.camera_dir_x = v3_normalize_or_zero(v3_cross(v3_make(0, 0, 1), state.camera_dir_z));
     state.camera_dir_y = v3_normalize_or_zero(v3_cross(state.camera_dir_z, state.camera_dir_x));
@@ -408,36 +488,55 @@ int main()
     Material materials[7] = {};
     materials[0].emit_color    = v3_make(0.3f, 0.4f, 0.5f); 
     materials[1].reflect_color = v3_make(0.5f, 0.5f, 0.5f); 
+    materials[1].specular      = 0.0f;
     materials[2].reflect_color = v3_make(0.7f, 0.5f, 0.3f); 
-    materials[3].emit_color = v3_make(4.0f, 0.0f, 0.0f); 
+    materials[2].specular      = 1.0f;
+    materials[3].emit_color    = v3_make(4.0f, 0.0f, 0.0f); 
     materials[4].reflect_color = v3_make(0.2f, 0.8f, 0.2f); 
-    materials[4].specular = 0.7f;
+    materials[4].specular      = 0.6f;
     materials[5].reflect_color = v3_make(0.4f, 0.8f, 0.9f); 
-    materials[5].specular = 0.85f;
+    materials[5].specular      = 0.7f;
     materials[6].reflect_color = v3_make(0.95f, 0.95f, 0.95f); 
-    materials[6].specular = 1.0f;
+    materials[6].specular      = 1.0f;
 
-    Plane planes[1] = {};
+    Plane planes[2] = {};
     planes[0].n = v3_make(0, 0, 1);
     planes[0].d = 0;
     planes[0].material_index = 1;
 
-    Sphere spheres[5] = {};
-    spheres[0].p = v3_make(0, 0, 0);
+    planes[1].n = v3_make(1, 0, 0);
+    planes[1].d = 2;
+    planes[1].material_index = 6;
+
+    //planes[2].n = v3_make(0, 1, 0);
+    //planes[2].d = -10;
+    //planes[2].material_index = 4;
+
+    Sphere spheres[3] = {};
+    //spheres[0].p = v3_make(0, 0, 0);
+    //spheres[0].r = 1.0f;
+    //spheres[0].material_index = 2;
+    spheres[0].p = v3_make(1, -2, 0);
     spheres[0].r = 1.0f;
-    spheres[0].material_index = 2;
-    spheres[1].p = v3_make(3, -2, 0);
+    spheres[0].material_index = 3;
+
+    spheres[1].p = v3_make(1, 4, 0);
     spheres[1].r = 1.0f;
-    spheres[1].material_index = 3;
-    spheres[2].p = v3_make(-2, -1, 2);
+    spheres[1].material_index = 2;
+
+    spheres[2].p = v3_make(1, 10, 0);
     spheres[2].r = 1.0f;
     spheres[2].material_index = 4;
-    spheres[3].p = v3_make(1, -1, 3);
-    spheres[3].r = 1.0f;
-    spheres[3].material_index = 5;
-    spheres[4].p = v3_make(-2, 3, 0);
-    spheres[4].r = 2.0f;
-    spheres[4].material_index = 6;
+
+    //spheres[2].p = v3_make(-2, -1, 2);
+    //spheres[2].r = 1.0f;
+    //spheres[2].material_index = 4;
+    //spheres[3].p = v3_make(1, -1, 3);
+    //spheres[3].r = 1.0f;
+    //spheres[3].material_index = 5;
+    //spheres[1].p = v3_make(5, -2, 0);
+    //spheres[1].r = 2.0f;
+    //spheres[1].material_index = 6;
 
     World world = {};
     world.material_count = ArrayCount(materials); 
@@ -459,7 +558,7 @@ int main()
     Work_Queue queue = {};
     queue.work_orders = (Work_Order *)malloc(total_tile_count*sizeof(Work_Order));
     queue.max_bounce_count = 8;
-    queue.rays_per_pixel = 1024;
+    queue.rays_per_pixel = 128;
 
     printf("Configuration: %d cores with %d %d%d (%dk/tile) tiles, %d-wide lanes\n", 
            core_count, total_tile_count, tile_width, tile_height, tile_width*tile_height*4/1024,
@@ -525,6 +624,7 @@ int main()
 
     clock_t start_clock = clock();
 
+    // NOTE(denis): In pbrt there is a function called ParallelFor2D.
     for(U32 core_index = 1;
         core_index < core_count;
         ++core_index)
