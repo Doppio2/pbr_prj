@@ -1,0 +1,14 @@
+CLOCK_PER_SEC 1000
+Loaded OBJ room_scene_data/walls.obj: 8 triangles
+Loaded OBJ room_scene_data/floor.obj: 2 triangles
+Loaded OBJ room_scene_data/ball.obj: 80 triangles
+Loaded OBJ room_scene_data/lantern.obj: 12 triangles
+Loaded OBJ room_scene_data/frame.obj: 72 triangles
+Room: 5 meshes, 174 triangles
+Configuration: 12 cores with 240 6464 (16k/tile) tiles, 4-wide lanes
+Quality: 1024 rays/pixel, 8 bounces(max) per ray
+Raycasting time: 390307ms
+Total bounces: 6471354284
+Total loops: 7523167048
+Wasted bounces: 1051812764 (13.98%)
+Performance: 0.000060ms/bounce

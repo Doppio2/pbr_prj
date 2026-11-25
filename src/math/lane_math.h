@@ -270,88 +270,37 @@ sin_cos(Lane_F32 rad, Lane_U32 flag)
     Copyright 1987 by Stephen L. Moshier
     Direct inquiries to 30 Frost Street, Cambridge, MA 02140
 */
-    // NOTE(denis): ???
-    //Assert(rad >= -2.0f * Pi32 && rad <= 2.0f * Pi32);
+    // Same input range as the scalar lookup, [-2*pi, 2*pi].
+    Lane_U32 negative_angle_mask = rad < 0.0f;
+    f32_conditional_assign(&rad, negative_angle_mask, -rad);
+    Lane_F32 angle_degrees = rad * (180.0f / Pi32);
+    Lane_U32 nearest_degree = lane_u32_from_lane_f32(angle_degrees + 0.5f);
 
-    Lane_Sin_Cos_Result result;
-
-    Lane_F32 angle_degrees;
-    Lane_F32 angle_sign;
-    Lane_F32 offset_degrees;
-    Lane_U32 table_index; 
-    Lane_F32 sin_sign;
-    //Lane_F32 sin_offset;
-    Lane_F32 sin_table;
-    Lane_F32 cos_sign;
-    Lane_F32 cos_table;
-    //Lane_F32 cos_offset;
-
-    angle_sign = lane_f32_from_f32(1.0f);
-
-    Lane_U32 negative_angle_maks = rad < 0.0f;
-    f32_conditional_assign(&angle_sign, negative_angle_maks, lane_f32_from_f32(-1));
-    f32_conditional_assign(&rad, negative_angle_maks, -rad);
-
-    angle_degrees = rad * (180.0f / Pi32);
-
-    table_index = lane_u32_from_lane_f32(angle_degrees + lane_f32_from_f32(0.5f));
-    offset_degrees = angle_degrees - lane_f32_from_lane_u32(table_index);
-
+    Lane_U32 table_index = nearest_degree;
     Lane_U32 second_half_mask = table_index > lane_u32_from_u32(180);
-    sin_sign = 1.0f;
-    cos_sign = 1.0f;
-    f32_conditional_assign(&sin_sign, second_half_mask, lane_f32_from_f32(-1.0f));
-    f32_conditional_assign(&cos_sign, second_half_mask, lane_f32_from_f32(-1.0f));
     u32_conditional_assign(&table_index, second_half_mask, table_index - lane_u32_from_u32(180));
 
-    Lane_U32 mirror_table_msk = table_index > lane_u32_from_u32(90);
-    f32_conditional_assign(&cos_sign, mirror_table_msk, -cos_sign);
-    u32_conditional_assign(&table_index, mirror_table_msk, lane_u32_from_u32(180) - table_index);
+    Lane_U32 mirror_table_mask = table_index > lane_u32_from_u32(90);
+    u32_conditional_assign(&table_index, mirror_table_mask, lane_u32_from_u32(180) - table_index);
 
-    Lane_U32 trig_sign_mask = sin_sign < 0;
+    Lane_F32 sin_table = f32_gather_array(sin_lookup_table, table_index);
+    Lane_F32 cos_table = f32_gather_array(sin_lookup_table, lane_u32_from_u32(90) - table_index);
+    f32_conditional_assign(&sin_table, second_half_mask, -sin_table);
+    f32_conditional_assign(&cos_table, second_half_mask ^ mirror_table_mask, -cos_table);
 
-    // TODO(denis): it's ANTI blazing fast.
-    sin_table = f32_gather_array(sin_lookup_table, table_index);
-
-    f32_conditional_assign(&sin_table, trig_sign_mask, -sin_table);
-
-    trig_sign_mask = cos_sign < lane_f32_from_f32(0.0f);
-    cos_table = f32_gather_array(sin_lookup_table, lane_u32_from_u32(90)-table_index);
-    f32_conditional_assign(&cos_table, trig_sign_mask, -cos_table);
-
-    trig_sign_mask = angle_sign < 0;
-    f32_conditional_assign(&sin_table, trig_sign_mask, -sin_table);
-
-    result.sin = sin_table;
-    result.cos = cos_table;
-
-    // TODO(denis): Make this SIMD and test results wit tis method.
-    // Lookup table is bad. 
-#if 0
-    else
+    Lane_U32 correction_mask = flag != lane_u32_from_u32(0);
+    if(!mask_is_zeroed(correction_mask))
     {
-        // NOTE(denis): now using just AC5 mode.
-        // Find sine and cosine
-        // of the residual angle between -0.5 and +0.5 degree.
-        
-        // relative error = 6.346e-6.
-        sin_offset = 1.74531817576426662296e-2f*offset_degrees;
-        // relative error = 3.173e-6.
-        cos_offset = 1.0f - 1.52308226602566149927e-4f * square(offset_degrees);
-
-        // Combine the tabulated part and the calculated part by trigonometry.
-        F32 sin_value = sin_table * cos_offset  +  cos_table * sin_offset;
-        if(angle_sign < 0)
-        {
-            sin_value = - sin_value;
-        }
-
-        result.sin = sin_value;
-        result.cos = cos_table * cos_offset  -  sin_table * sin_offset;
+        Lane_F32 offset = (Pi32 / 180.0f) * (angle_degrees - lane_f32_from_lane_u32(nearest_degree));
+        Lane_F32 cos_offset = 1.0f - 0.5f * square(offset);
+        Lane_F32 sin_value = sin_table*cos_offset + cos_table*offset;
+        Lane_F32 cos_value = cos_table*cos_offset - sin_table*offset;
+        f32_conditional_assign(&sin_table, correction_mask, sin_value);
+        f32_conditional_assign(&cos_table, correction_mask, cos_value);
     }
-#endif
 
-
+    f32_conditional_assign(&sin_table, negative_angle_mask, -sin_table);
+    Lane_Sin_Cos_Result result = {sin_table, cos_table};
     return result;
 }
 

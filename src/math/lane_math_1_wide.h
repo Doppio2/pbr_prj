@@ -10,7 +10,14 @@
 
 typedef F32 Lane_F32;
 typedef U32 Lane_U32;
-//typedef V3 Lane_V3;
+typedef V3 Lane_V3;
+typedef Sin_Cos_Result Lane_Sin_Cos_Result;
+
+procedure inline Lane_Sin_Cos_Result
+sin_cos(Lane_F32 rad, Lane_U32 flag)
+{
+    return sin_cos(rad, (B32)(flag != 0));
+}
 
 procedure void
 u32_conditional_assign(Lane_U32 *dest, Lane_U32 mask, Lane_U32 source)
@@ -23,8 +30,7 @@ u32_conditional_assign(Lane_U32 *dest, Lane_U32 mask, Lane_U32 source)
 procedure void
 f32_conditional_assign(Lane_F32 *dest, Lane_U32 mask, Lane_F32 source)
 {
-    // NOTE(denis): read about this more whole thing.
-    u32_conditional_assign((Lane_U32  *)dest, mask, *(U32 *)&source);
+    if(mask) *dest = source;
 }
 
 procedure void
@@ -34,6 +40,14 @@ v3_conditional_assign(Lane_V3 *dest, Lane_U32 mask, Lane_V3 source)
     f32_conditional_assign(&dest->x, mask, source.x);
     f32_conditional_assign(&dest->y, mask, source.y);
     f32_conditional_assign(&dest->z, mask, source.z);
+}
+
+procedure inline Lane_F32
+lane_min(Lane_F32 a, Lane_F32 b)
+{
+    Lane_F32 result = Min(a, b);
+
+    return result;
 }
 
 procedure inline Lane_F32
@@ -174,19 +188,7 @@ v3_gather_(void *base_ptr, U32 stride, Lane_U32 indecies)
 procedure inline Lane_V3
 operator&(Lane_U32 a, Lane_V3 b)
 {
-    Lane_V3 result;
-
-    a = (a ? 0xFFFFFFFF : 0);
-
-    U32 x = a & *(U32 *)&b.x;
-    U32 y = a & *(U32 *)&b.y;
-    U32 z = a & *(U32 *)&b.z;
-
-    result.x = *(F32 *)&x;
-    result.y = *(F32 *)&y;
-    result.z = *(F32 *)&z;
-
-    return result;
+    return a ? b : V3{};
 }
 
 #endif

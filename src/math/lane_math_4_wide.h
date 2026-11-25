@@ -212,7 +212,8 @@ operator>(Lane_U32 a, Lane_U32 b)
 {
     Lane_U32 result;
 
-    result.v = _mm_cmpgt_epi32(a.v, b.v);
+    __m128i sign_bit = _mm_set1_epi32(INT32_MIN);
+    result.v = _mm_cmpgt_epi32(_mm_xor_si128(a.v, sign_bit), _mm_xor_si128(b.v, sign_bit));
 
     return result;
 }
@@ -265,7 +266,7 @@ lane_u32_from_lane_f32(Lane_F32 a)
 {
     Lane_U32 result;
 
-    result.v = _mm_cvtps_epi32(a.v);
+    result.v = _mm_cvttps_epi32(a.v);
 
     return result;
 }

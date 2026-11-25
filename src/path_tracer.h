@@ -54,6 +54,23 @@ struct Sphere
     U32 material_index;
 };
 
+struct Triangle
+{
+    U32 position_index[3];
+    V3 n;
+};
+
+struct Triangle_Mesh
+{
+    U32 triangle_count;
+    Triangle *triangles;
+    V3 *positions;
+
+    V3 bounds_min;
+    V3 bounds_max;
+    U32 material_index;
+};
+
 struct World
 {
     U32 material_count;
@@ -64,6 +81,27 @@ struct World
 
     U32 sphere_count;
     Sphere *spheres;
+    U32 mesh_count;
+    Triangle_Mesh *meshes;
+
+    V3 camera_pos;
+    V3 camera_target;
+};
+
+struct Lane_Hit
+{
+    Lane_F32 distance;
+    Lane_U32 material_index;
+    Lane_V3 normal;
+};
+
+struct Lane_Triangle_Space
+{
+    Lane_U32 z_is_x;
+    Lane_U32 z_is_y;
+    Lane_F32 shear_x;
+    Lane_F32 shear_y;
+    Lane_F32 scale_z;
 };
 
 struct Cast_State
@@ -128,3 +166,9 @@ struct Work_Queue
 procedure U64 locked_add_and_return_previous_value(U64 volatile *value, U64 addend);
 procedure void create_work_thread(void *parameter);
 procedure U32 get_cpu_core_count(void);
+procedure B32 set_render_data_directory(void);
+procedure B32 resolve_scene_path(wchar_t const *path, wchar_t *absolute_path, U32 capacity);
+procedure B32 path_to_utf8(wchar_t const *path, char *text, U32 capacity);
+procedure B32 scene_file_exists(wchar_t const *path);
+procedure B32 read_scene_obj(Arena *arena, wchar_t const *path, String *source);
+procedure B32 image_write(Image_U32 image, wchar_t const *output_file_name);

@@ -85,6 +85,23 @@ operator+(Lane_U32 a, Lane_U32 b)
 }
 
 procedure Lane_U32
+operator-(Lane_U32 a, Lane_U32 b)
+{
+    Lane_U32 result;
+    result.v = _mm256_sub_epi32(a.v, b.v);
+    return result;
+}
+
+procedure Lane_U32
+operator>(Lane_U32 a, Lane_U32 b)
+{
+    Lane_U32 result;
+    __m256i sign_bit = _mm256_set1_epi32(INT32_MIN);
+    result.v = _mm256_cmpgt_epi32(_mm256_xor_si256(a.v, sign_bit), _mm256_xor_si256(b.v, sign_bit));
+    return result;
+}
+
+procedure Lane_U32
 operator+=(Lane_U32 &a, Lane_U32 b)
 {
     a = a + b;
@@ -233,6 +250,14 @@ lane_f32_from_lane_u32(Lane_U32 a)
 
     result.v = _mm256_cvtepi32_ps(a.v);
 
+    return result;
+}
+
+procedure Lane_U32
+lane_u32_from_lane_f32(Lane_F32 a)
+{
+    Lane_U32 result;
+    result.v = _mm256_cvttps_epi32(a.v);
     return result;
 }
 
